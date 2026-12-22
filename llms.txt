@@ -7,8 +7,8 @@
 - Platforms: Tableau Server, Alteryx Server, Snowflake, Matillion. High-availability and clustered environments, SLA-backed 24/7 support across global regions.
 - Previously Systems Engineer (2022 to 2025) and Systems Administrator (2020 to 2021) at InterWorks. Alteryx Server Implementation certification.
 - Infrastructure: Linux, Windows Server, Docker, PostgreSQL, AWS, Azure, GCP, observability, incident response.
-- AI: runs a self-hosted AI control plane (LiteLLM, PostgreSQL, Docker, Tailscale, MCP) with agent workflows and human review.
-- Side projects: Pilotik and Blokhaus (iOS, SwiftUI), Gratonite (open-source federated chat, github.com/Gratonite-Labs).
+- AI: runs an AI homelab (LiteLLM, PostgreSQL, Docker, Tailscale, MCP) with agent workflows and human review.
+- Side projects: Pilotik and Blokhaus (iOS, SwiftUI), Gratonite (private group chat for iPhone, in TestFlight beta, https://gratonite.chat).
 - Education: B.S. Business Administration and IT, Central Washington University. A.A.S. Computer Programming, Lake Washington Institute of Technology.
 
 ## Contact

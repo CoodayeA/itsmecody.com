@@ -2,7 +2,7 @@
 (() => {
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
-  const paint = () => meta && (meta.content = root.dataset.theme === "light" ? "#f6f4ef" : "#1a1917");
+  const paint = () => meta && (meta.content = root.dataset.theme === "light" ? "#b9e4f5" : "#14233f");
   paint();
   document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
     root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";

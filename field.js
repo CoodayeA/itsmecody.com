@@ -5,6 +5,7 @@
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const hero = canvas.parentElement;
+  const meadow = hero.querySelector("[data-meadow]"); // its top edge is the horizon
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- sprite ----------
@@ -49,30 +50,46 @@
 
   // ---------- palette ----------
   let theme = {};
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const readTheme = () => {
     const dark = document.documentElement.dataset.theme !== "light";
     const css = getComputedStyle(document.documentElement);
     theme = {
       dark,
-      bg: css.getPropertyValue("--bg").trim() || (dark ? "#1a1917" : "#f6f1e8"),
-      grass: dark ? [104, 146, 72] : [96, 136, 64],
-      grassA: dark ? 0.6 : 0.62,
+      // far to near; the last one matches the band below the hero
+      ground: [...(dark ? ["#2a5a3c", "#234f34", "#1c432c"] : ["#8cc653", "#77b648", "#62a43e"]), css.getPropertyValue("--field").trim()].map(hex),
+      hills: dark ? [[30, 58, 82], [30, 72, 62]] : [[150, 205, 190], [122, 188, 112]],
+      grass: dark ? [[108, 164, 104], [66, 116, 76]] : [[190, 226, 110], [44, 104, 44]],
       dog: {
-        K: dark ? [74, 66, 58] : [52, 46, 40],
-        T: [196, 128, 62],
-        W: dark ? [232, 225, 212] : [252, 249, 242],
-        E: [128, 74, 34],
+        K: dark ? [66, 60, 58] : [46, 41, 38],
+        T: [205, 132, 62],
+        W: dark ? [238, 234, 224] : [255, 253, 247],
+        E: [134, 76, 34],
         N: [20, 18, 16],
         O: [20, 18, 16],
-        F: dark ? [130, 84, 44] : [160, 104, 54], // far legs
+        F: [150, 94, 44], // far legs
       },
-      shadow: dark ? [0, 0, 0] : [90, 80, 60],
-      bee: [242, 190, 60],
-      stripe: dark ? [30, 26, 22] : [40, 34, 28],
-      wing: dark ? [220, 220, 230] : [120, 130, 150],
-      ball: [206, 224, 72],
-      ink: dark ? [236, 230, 218] : [40, 36, 30],
+      scenery: {
+        R: dark ? [168, 62, 52] : [222, 78, 58],
+        r: dark ? [130, 46, 42] : [186, 58, 46],
+        B: dark ? [196, 200, 190] : [255, 250, 236],
+        b: dark ? [150, 158, 154] : [224, 220, 200],
+        D: dark ? [28, 30, 34] : [66, 44, 34],
+        G: dark ? [44, 104, 70] : [78, 158, 66],
+        g: dark ? [32, 80, 58] : [52, 124, 56],
+        T: dark ? [84, 62, 46] : [124, 82, 50],
+      },
+      shadow: dark ? [4, 14, 14] : [24, 64, 28],
+      orb: dark ? [240, 238, 214] : [255, 214, 74],
+      orbShade: dark ? [204, 206, 190] : [255, 190, 48],
+      cloud: dark ? [52, 74, 112] : [255, 255, 255],
+      bee: dark ? [226, 250, 120] : [250, 200, 50],
+      stripe: [40, 34, 28],
+      wing: [255, 255, 255],
+      ball: [224, 242, 70],
+      ink: dark ? [255, 255, 255] : [18, 44, 26],
     };
+    paintScene();
   };
   const FLOWER_COLORS = [
     [242, 193, 78], // buttercup
@@ -87,7 +104,6 @@
   let W = 0, H = 0, dpr = 1, C = 9, cols = 0, rows = 0;
   let grass = [], flowers = [], flowerAt = new Map();
   let dogs = [], bees = [], petals = [], barks = [], ball = null;
-  let avoid = [];
   let fetched = 0;
   const pointer = { x: -999, y: -999, vx: 0, vy: 0, t: 0 };
   let time = 0;
@@ -112,19 +128,120 @@
     counters.fetched.classList.add("bump");
   };
 
-  // ---------- layout ----------
-  function measureAvoid() {
-    const hr = hero.getBoundingClientRect();
-    avoid = [...hero.querySelectorAll("[data-field-avoid]")].map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x0: r.left - hr.left - 14, y0: r.top - hr.top - 10, x1: r.right - hr.left + 14, y1: r.bottom - hr.top + 10 };
-    });
-  }
-  const underText = (x, y) => {
-    for (const r of avoid) if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return true;
-    return false;
-  };
+  // ---------- scenery ----------
+  // Sky dressing, hills and ground never move, so they are painted once per resize or theme.
+  const HOUSE = [
+    "....Rr....",
+    "...RRrr...",
+    "..RRRrrr..",
+    ".RRRRrrrr.",
+    "RRRRRrrrrr",
+    ".BBBBBbbb.",
+    ".BBDDDDbb.",
+    ".BBDDDDbb.",
+    ".BBDDDDbb.",
+  ];
+  const TREE = [
+    "...GGGG...",
+    ".GGGGGGgg.",
+    "GGGGGGGggg",
+    "GGGGGGgggg",
+    ".GGGGgggg.",
+    "...gTTg...",
+    "....TT....",
+    "....TT....",
+  ];
+  const CLOUDS = [
+    ["....####......", "..########.##.", "##############"],
+    ["...###....", "#########."],
+    ["......####....", "..#########...", ".#############", "###########..."],
+  ];
+  const scene = document.createElement("canvas");
+  let horizon = 0; // in rows
+  let clouds = [], stars = [];
 
+  const farHill = (c) => Math.round(4.5 + 2.2 * Math.sin(c * 0.05 + 1) + 1.3 * Math.sin(c * 0.13));
+  const nearHill = (c) => Math.round(2 + 1.6 * Math.sin(c * 0.06 + 4) + 0.8 * Math.sin(c * 0.17 + 2));
+
+  function paintScene() {
+    if (!cols) return;
+    scene.width = canvas.width;
+    scene.height = canvas.height;
+    const g = scene.getContext("2d");
+    g.scale(dpr, dpr);
+    const block = (c, r, color, w = 1, h = 1) => {
+      g.fillStyle = rgb(color);
+      g.fillRect(c * C, r * C, w * C, h * C);
+    };
+    const stamp = (sprite, c0, base) =>
+      sprite.forEach((row, r) => [...row].forEach((ch, c) => ch !== "." && block(c0 + c, base - sprite.length + r, theme.scenery[ch])));
+
+    // sun or moon: high on the right when there is room beside the copy, else on the hills
+    const roomy = W >= 960;
+    const rad = roomy ? 6 : 5;
+    const oc = Math.round(cols * (roomy ? 0.82 : 0.8)), or = roomy ? Math.round(horizon * 0.42) : horizon - 8;
+    for (let r = -rad; r <= rad; r++)
+      for (let c = -rad; c <= rad; c++) {
+        if (Math.hypot(r, c) > rad + 0.2) continue;
+        const crater = theme.dark && (Math.hypot(r + 2, c + 1) < 1.6 || Math.hypot(r - 2, c - 3) < 1.2);
+        block(oc + c, or + r, crater || (!theme.dark && r + c > rad * 0.8) ? theme.orbShade : theme.orb);
+      }
+
+    for (let c = 0; c <= cols; c++) {
+      const h = farHill(c);
+      block(c, horizon - h, theme.hills[0], 1, h);
+    }
+    stamp(TREE, Math.round(cols * 0.6), horizon - 1);
+    for (let c = 0; c <= cols; c++) {
+      const h = nearHill(c);
+      if (h > 0) block(c, horizon - h, theme.hills[1], 1, h);
+    }
+
+    // ground: four greens, dithered into each other
+    const span = Math.max(1, rows - horizon);
+    for (let r = horizon; r <= rows; r++)
+      for (let c = 0; c <= cols; c++) {
+        const t = Math.pow((r - horizon) / (span - 3), 0.8) * 3;
+        const shade = Math.min(3, Math.floor(t + hash(r * 4099 + c) * 0.7 + 0.15));
+        block(c, r, theme.ground[shade]);
+      }
+    stamp(TREE, Math.round(cols * 0.6) + 13, horizon + 1);
+    stamp(HOUSE, Math.round(cols * (roomy ? 0.88 : 0.1)), horizon + 2);
+  }
+
+  function seedSky() {
+    clouds = CLOUDS.map((sprite, i) => ({
+      sprite,
+      x: W * [0.62, 0.78, 0.92][i],
+      y: C * Math.round(horizon * [0.2, 0.36, 0.62][i] - sprite.length),
+      v: [5, 3, 7][i],
+    }));
+    stars = [];
+    const top = hero.getBoundingClientRect();
+    const copy = [...hero.querySelectorAll("[data-field-avoid]")].map((el) => el.getBoundingClientRect());
+    const overCopy = (s) => copy.some((r) => s.x > r.left - top.left - 2 * C && s.x < r.right - top.left + C && s.y > r.top - top.top - 2 * C && s.y < r.bottom - top.top + C);
+    for (let i = 0; i < (cols * horizon) / 55; i++)
+      stars.push({ x: Math.floor(Math.random() * cols) * C, y: Math.floor(Math.random() * (horizon - 8)) * C, ch: "··+*"[Math.floor(Math.random() * 4)], p: rand(0, 6) });
+    stars = stars.filter((s) => !overCopy(s));
+  }
+
+  function drawSky(dt) {
+    if (theme.dark) for (const s of stars) glyph(s.ch, s.x, s.y, "#ffffff", 0.32 + 0.22 * Math.sin(time * 1.4 + s.p));
+    ctx.globalAlpha = 1;
+    ctx.drawImage(scene, 0, 0, W, H);
+    ctx.fillStyle = rgb(theme.cloud);
+    for (const k of clouds) {
+      k.x += k.v * dt;
+      if (k.x > W + 2 * C) k.x = -15 * C;
+      const x = Math.round(k.x / C) * C;
+      k.sprite.forEach((row, r) => {
+        const a = row.indexOf("#");
+        for (let c = a; c < row.length; c++) if (row[c] === "#") ctx.fillRect(x + c * C, k.y + r * C, C, C);
+      });
+    }
+  }
+
+  // ---------- layout ----------
   function resize() {
     const r = hero.getBoundingClientRect();
     const oldW = W || r.width, oldH = H || r.height;
@@ -140,10 +257,12 @@
     ctx.font = `500 ${Math.round(C * 1.15)}px "Geist Mono", ui-monospace, monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    horizon = Math.round(meadow.offsetTop / C);
     seedField();
-    measureAvoid();
+    seedSky();
+    paintScene();
     const want = W < 640 ? 2 : 3;
-    while (dogs.length < want) dogs.push(makeDog());
+    while (dogs.length < want) dogs.push(makeDog((dogs.length + 0.35) / want));
     dogs.length = want;
     for (const d of dogs) {
       d.x *= W / oldW;
@@ -159,29 +278,29 @@
     grass = [];
     flowers = [];
     flowerAt = new Map();
-    for (let r = 0; r < rows; r++) {
+    for (let r = horizon; r < rows; r++) {
       // the meadow thickens toward the bottom of the screen
-      const depth = r / rows;
+      const depth = (r - horizon) / (rows - horizon);
       for (let c = 0; c < cols; c++) {
         const i = r * cols + c;
         const h = hash(i);
         const patch = 0.5 + 0.5 * Math.sin(c * 0.11 + Math.sin(r * 0.07) * 2) * Math.sin(r * 0.13 - c * 0.04);
-        if (h < (0.04 + depth * depth * 0.42) * (0.45 + patch)) {
+        if (h < (0.1 + depth * 0.4) * (0.45 + patch)) {
           const tallness = hash(i + 7919) * (0.25 + depth);
           grass.push({ c, r, h: tallness, s: hash(i + 104729) });
         }
       }
     }
-    const patches = Math.round((cols * rows) / 380);
+    const patches = Math.round((cols * (rows - horizon)) / 230);
     for (let p = 0; p < patches; p++) {
       const pc = Math.floor(Math.random() * cols);
-      const pr = Math.floor(rows * (0.18 + 0.82 * Math.sqrt(Math.random())));
+      const pr = Math.floor(horizon + 3 + (rows - horizon - 3) * Math.sqrt(Math.random()));
       const color = FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)];
       const n = 3 + Math.floor(Math.random() * 7);
       for (let k = 0; k < n; k++) {
         const c = pc + Math.round(rand(-5, 5));
         const r = pr + Math.round(rand(-3, 3));
-        if (c < 0 || r < 1 || c >= cols || r >= rows) continue;
+        if (c < 0 || r < horizon + 1 || c >= cols || r >= rows) continue;
         const key = r * cols + c;
         if (flowerAt.has(key) || flowerAt.has(key - 1) || flowerAt.has(key + 1)) continue;
         const f = { c, r, color, glyph: "*@o+*"[Math.floor(Math.random() * 5)], bent: 0, glow: 0 };
@@ -191,20 +310,21 @@
     }
   }
 
-  const minY = () => H * 0.22;
+  // the farthest a beagle goes is paws just past the horizon
+  const minY = () => (horizon + 4 - SPRITE_H) * C;
   const maxY = () => H - SPRITE_H * C - 6;
 
   // ---------- dogs ----------
-  function makeDog() {
+  function makeDog(at) {
     return {
-      x: rand(0.1, 0.8) * (W || 1200),
-      y: rand(0.35, 0.9) * (H || 800),
+      x: (at + rand(-0.08, 0.08)) * W,
+      y: rand(minY(), maxY()),
       vx: 0,
       vy: 0,
       face: Math.random() < 0.5 ? 1 : -1,
       state: "trot",
       tx: rand(0, 1) * (W || 1200),
-      ty: rand(0.3, 0.9) * (H || 800),
+      ty: rand(minY(), maxY()),
       until: rand(2, 6),
       stride: 0,
       speed: rand(90, 130),
@@ -238,11 +358,14 @@
       }
       if (time > d.until) pickWander(d);
     } else if (d.state === "chase" && ball) {
-      d.tx = ball.x - d.face * SPRITE_W * C * 0.45;
+      // put the nose on the ball, from whichever side this beagle started
+      d.tx = d.side > 0 ? ball.x - (SPRITE_W - 1) * C : ball.x;
       d.ty = clamp(ball.y - SPRITE_H * C * 0.6, minY(), maxY());
       d.speed = 250 + d.eager * 40;
       d.head = Math.max(0, d.head - dt * 6);
       if (ball.z < 4 && !ball.holder && dist < 26) {
+        d.face = d.side;
+        d.vx = 0;
         ball.holder = d;
         d.hasBall = true;
         d.until = time + rand(3.5, 5.5);
@@ -267,7 +390,8 @@
     }
 
     if (d.state !== "sniff") {
-      const sp = dist > 1 ? d.speed : 0;
+      // ease in on a chase, or they circle the ball forever
+      const sp = dist <= 1 ? 0 : d.state === "chase" ? Math.min(d.speed, 40 + dist * 2.5) : d.speed;
       const ax = (dx / (dist || 1)) * sp, ay = (dy / (dist || 1)) * sp * 0.5;
       const k = 1 - Math.exp(-dt * 3.5);
       d.vx += (ax - d.vx) * k;
@@ -349,7 +473,7 @@
     const f = flowers.length ? flowers[Math.floor(Math.random() * flowers.length)] : null;
     return {
       x: rand(0, 1) * (W || 1200),
-      y: rand(0.1, 0.9) * (H || 800),
+      y: rand(horizon * C, H),
       vx: 0,
       vy: 0,
       target: f,
@@ -396,7 +520,7 @@
       b.vy *= max / sp;
     }
     b.x = clamp(b.x + b.vx * dt, 0, W);
-    b.y = clamp(b.y + b.vy * dt, C * 6, H);
+    b.y = clamp(b.y + b.vy * dt, (horizon - 5) * C, H);
     if (time - b.lastTrail > 0.05) {
       b.lastTrail = time;
       b.trail.push({ x: b.x, y: b.y, t: time });
@@ -408,10 +532,11 @@
   function throwBall(x, y) {
     if (ball && ball.holder) dropBall(ball.holder);
     const landY = clamp(y, minY() + SPRITE_H * C * 0.6, H - C * 2);
-    ball = { x, y: landY, z: 150, vz: 0, vx: rand(-30, 30), bounces: 0, holder: null, fade: 0 };
+    ball = { x, y: landY, z: Math.max(150, landY - y), vz: 0, vx: rand(-30, 30), bounces: 0, holder: null, fade: 0 };
     dogs.forEach((d) => {
       d.state = "chase";
       d.hasBall = false;
+      d.side = d.x + (SPRITE_W * C) / 2 < x ? 1 : -1;
       d.eager = Math.random();
       d.until = time + 12;
     });
@@ -457,8 +582,7 @@
   function drawGrass() {
     const pc = pointer.x / C, pr = pointer.y / C;
     const gust = clamp(Math.hypot(pointer.vx, pointer.vy) / 900, 0, 1.2);
-    const green = rgb(theme.grass);
-    ctx.fillStyle = green;
+    const greens = theme.grass.map((g) => rgb(g));
     for (const g of grass) {
       let w = wind(g.c, g.r) + (g.s - 0.5) * 0.6;
       const dc = g.c - pc, dr = g.r - pr, d2 = dc * dc + dr * dr;
@@ -469,9 +593,8 @@
         : g.h > 0.4 ? (w < -0.4 ? "(" : w > 0.4 ? ")" : "v")
         : w < -0.5 ? "`" : w > 0.5 ? "," : g.h < 0.15 ? "." : "'";
       const px = g.c * C, py = g.r * C;
-      let a = theme.grassA * (0.45 + g.h * 0.75) * (0.55 + (g.r / rows) * 0.6);
-      if (underText(px, py)) a *= 0.22;
-      ctx.globalAlpha = a;
+      ctx.fillStyle = greens[g.s < 0.6 ? 0 : 1];
+      ctx.globalAlpha = 0.35 + g.h * 0.5;
       ctx.fillText(ch, px + C / 2, py + C / 2);
     }
   }
@@ -479,15 +602,14 @@
   function drawFlowers(dt) {
     for (const f of flowers) {
       const px = f.c * C, py = f.r * C;
-      const dim = underText(px, py) ? 0.22 : 1;
       f.bent = Math.max(0, f.bent - dt * 0.8);
       f.glow = Math.max(0, f.glow - dt * 0.6);
       const sway = wind(f.c, f.r) > 0.7 ? 1 : wind(f.c, f.r) < -0.7 ? -1 : 0;
-      glyph(f.bent > 0.3 ? "," : "|", px, py + C, rgb(theme.grass), 0.7 * dim);
+      glyph(f.bent > 0.3 ? "," : "|", px, py + C, rgb(theme.grass[1]), 0.9);
       if (f.bent > 0.3) {
-        glyph(".", px + C * 0.6, py + C * 0.6, rgb(f.color), 0.8 * dim);
+        glyph(".", px + C * 0.6, py + C * 0.6, rgb(f.color), 0.8);
       } else {
-        glyph(f.glyph, px + sway * 1.5, py, rgb(f.color), (0.82 + f.glow * 0.18) * dim);
+        glyph(f.glyph, px + sway * 1.5, py, rgb(f.color), (0.82 + f.glow * 0.18));
       }
     }
   }
@@ -496,7 +618,7 @@
     const sx = d.x + 2 * C, sw = (SPRITE_W - 5) * C, sy = d.y + (SPRITE_H - 0.3) * C;
     for (let x = sx; x < sx + sw; x += C) {
       const t = (x - sx) / sw;
-      const a = (theme.dark ? 0.35 : 0.14) * Math.sin(t * Math.PI);
+      const a = 0.35 * Math.sin(t * Math.PI);
       const cx = Math.round(x / C) * C, cy = Math.round(sy / C) * C;
       cell(cx, cy, rgb(theme.shadow), a, 0);
     }
@@ -512,11 +634,10 @@
       // per-cell grain so the coat doesn't look like a flat fill
       const n = 0.88 + hash((r * 31 + c) * 7 + (d.face > 0 ? 1 : 2)) * 0.2;
       const col3 = [Math.min(255, base[0] * n), Math.min(255, base[1] * n), Math.min(255, base[2] * n)];
-      let a = 1;
-      if (underText(px, py)) a = 0.2;
-      cell(px, py, theme.bg, a, 0);
-      cell(px, py, rgb(col3), a, ch === "O" || ch === "N" ? 1 : 0.5);
-      if (ch === "O") cell(px + C * 0.3, py + C * 0.15, "rgba(255,255,255,1)", 0.65 * a, C * 0.28);
+      // dark mortar between cells keeps the pixels readable on grass
+      cell(px, py, rgb(theme.shadow), 1, 0);
+      cell(px, py, rgb(col3), 1, ch === "O" || ch === "N" ? 1 : 0.5);
+      if (ch === "O") cell(px + C * 0.3, py + C * 0.15, "rgba(255,255,255,1)", 0.65, C * 0.28);
     }
     // trample flowers under the paws
     if (Math.hypot(d.vx, d.vy) > 50) {
@@ -540,6 +661,13 @@
     }
     const bx = Math.round(b.x / C) * C, by = Math.round(b.y / C) * C;
     const dir = b.vx >= 0 ? 1 : -1;
+    if (theme.dark) {
+      // after dark the bees clock out and the fireflies take over
+      const glow = 0.55 + 0.45 * Math.sin(b.phase * 1.3);
+      cell(bx - C, by - C, rgb(theme.bee), 0.16 * glow, -C);
+      cell(bx, by, rgb(theme.bee), 0.35 + 0.65 * glow, C * 0.15);
+      return;
+    }
     cell(bx, by, rgb(theme.bee), 1, 0.5);
     cell(bx - dir * C, by, rgb(theme.stripe), 1, 0.5);
     cell(bx - dir * C + C * 0.25, by + C * 0.25, rgb(theme.bee), 1, C * 0.32);
@@ -609,6 +737,7 @@
     for (const b of bees) updateBee(b, dt);
     updateBall(dt);
 
+    drawSky(dt);
     drawGrass();
     drawFlowers(dt);
     const order = [...dogs].sort((a, b) => a.y - b.y);
@@ -668,7 +797,10 @@
     if (e.target.closest("a, button, [data-field-avoid]")) return;
     const r = hero.getBoundingClientRect();
     throwBall(e.clientX - r.left, e.clientY - r.top);
-    if (reduced) frame(0.016);
+    if (reduced) {
+      ball.z = 0;
+      frame(0);
+    }
   });
 
   new ResizeObserver(() => {
@@ -684,7 +816,6 @@
     readTheme();
     if (reduced) staticFrame();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  addEventListener("scroll", measureAvoid, { passive: true });
 
   function staticFrame() {
     for (const d of dogs) {

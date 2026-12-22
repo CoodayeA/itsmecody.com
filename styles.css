@@ -96,7 +96,7 @@ img { max-width: 100%; display: block; }
 .links a:hover { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--sky); }
 .meadow { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; width: min(100% - 2 * var(--gutter), 1160px); margin-inline: auto; padding-bottom: 22px; font: 13px/1.6 var(--mono); color: #fff; }
 .quote, .tally { margin: 0; padding: 8px 12px; background: #12281a; }
-.quote { min-height: calc(3.2em + 16px); min-width: min(100%, 21.5em); }
+.quote { min-width: min(100%, 21.5em); }
 .tally { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tally span { display: inline-block; font-weight: 500; color: #e0f246; }
 .tally .bump { animation: bump .6s ease-out; }
@@ -105,29 +105,35 @@ img { max-width: 100%; display: block; }
 @keyframes blink { 50% { opacity: 0; } }
 
 /* Sections */
-.band, .band-field { padding: clamp(56px, 8vw, 104px) 0; }
+.band { padding: clamp(56px, 8vw, 104px) 0; }
 .band-tint { background: var(--tint); }
 .label { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 28px; }
 .label h2 { font: 600 clamp(36px, 4.4vw, 52px)/1 var(--pixel); margin: 0; }
 .label h2::first-letter { text-transform: uppercase; }
 .label a { color: var(--link); font-weight: 500; padding: 8px 0; }
 
-/* Status: the field carries on under the hero */
-.band-field { background: var(--field); color: var(--field-ink); padding-top: clamp(40px, 5vw, 64px); }
-.status-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 14px 18px; background: var(--ball); color: #12281a; }
-.status-head strong { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; }
-.dot { width: 12px; height: 12px; background: #1f8a3c; flex: none; animation: ping 2.4s infinite; }
-@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(31, 138, 60, .6); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
-.status ul { list-style: none; margin: 0; padding: 0; }
-.status li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 11em; gap: 4px 24px; align-items: baseline; padding: 16px 18px; border-bottom: 1px solid var(--field-line); }
-.status li b { font-size: 18px; font-weight: 600; }
-.status li p { margin: 0; color: var(--field-muted); grid-column: 2; grid-row: 1; }
-.pill { grid-column: 3; grid-row: 1; justify-self: end; font-weight: 500; white-space: nowrap; }
-.pill::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: #8fe08a; }
-.pill.blue::before { background: #8fd0ff; }
-.pill.hot { background: var(--ball); color: #12281a; padding: 2px 10px; margin-right: -10px; }
-.pill.hot::before { display: none; }
-.status-foot { padding: 14px 18px 0; font-size: 14px; color: var(--field-muted); display: flex; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; }
+/* Dig: the dirt under the field, and what the beagle finds in it */
+.dig { --soil: #2a1b12; --soil-ink: #fff6ea; --soil-muted: #d3bfa9; --soil-line: #59402e; background: var(--soil); color: var(--soil-ink); }
+:root[data-theme="light"] .dig { --soil: #46291a; --soil-muted: #e6d2bd; --soil-line: #7a5338; }
+.dig-head { padding: clamp(40px, 5vw, 64px) 0 28px; background: var(--field); box-shadow: 0 0 0 100vmax var(--field); clip-path: inset(0 -100vmax); color: var(--field-ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: end; }
+.dig h2 { font: 600 clamp(36px, 4.4vw, 52px)/1 var(--pixel); margin: 0; grid-column: 1 / -1; }
+.dig-head p { margin: 0; font-size: 18px; }
+.score { white-space: nowrap; color: #e0f246; font-weight: 500; }
+.dig-all, .unknown { min-height: 44px; padding: 0 16px; border: 2px solid currentColor; background: none; color: inherit; font: 500 16px var(--sans); cursor: pointer; }
+.dig-all:hover, .unknown:hover { background: #e0f246; border-color: #e0f246; color: #12281a; }
+#dig-canvas { display: block; width: 100%; height: 400px; cursor: crosshair; }
+.finds { list-style: none; padding: 32px 0 clamp(56px, 7vw, 88px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.finds li { position: relative; outline-offset: 8px; }
+.finds .art { height: 48px; display: flex; align-items: flex-end; margin-bottom: 14px; }
+.finds h3 { font-size: 18px; line-height: 1.25; font-weight: 600; margin: 0 0 6px; }
+.finds p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--soil-muted); }
+.finds a { color: #e0f246; }
+.unknown { display: none; position: absolute; inset: 0; width: 100%; border: 2px dashed var(--soil-line); color: var(--soil-muted); }
+.live li:not(.found) .unknown { display: block; }
+.live li:not(.found) > :not(.unknown) { visibility: hidden; }
+.dig:not(.live) .score, .dig:not(.live) .dig-all, .dig:not(.live) #dig-canvas { display: none; }
+[hidden] { display: none !important; }
+.dig-all[hidden] { display: block !important; visibility: hidden; } /* keeps its space, so nothing jumps */
 
 /* Work */
 .jobs { list-style: none; margin: 0; padding: 0; }
@@ -234,6 +240,7 @@ footer nav a { padding: 8px 0; }
 .prose pre code { padding: 0; background: none; overflow-wrap: normal; }
 .back { color: var(--link); font-weight: 500; display: inline-block; padding: 10px 0; margin-bottom: 48px; }
 
+@media (min-width: 761px) and (max-width: 1040px) { .finds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .hero-copy { padding: 84px 0 84px; }
   .hero { grid-template-rows: auto minmax(270px, 1fr); }
@@ -241,10 +248,12 @@ footer nav a { padding: 8px 0; }
   .quote { min-width: 0; flex: 1; }
   .links { gap: 8px; }
   .links a { padding: 0 clamp(8px, 2.9vw, 13px); font-size: 15px; }
-  .status li { grid-template-columns: minmax(0, 1fr) auto; }
-  .status li p { grid-column: 1 / -1; grid-row: 2; }
-  .pill { grid-column: 2; }
-  .pill.hot { margin-right: 0; }
+  .dig-head { grid-template-columns: minmax(0, 1fr); }
+  .dig-all { justify-self: start; }
+  #dig-canvas { height: 440px; }
+  .finds { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .finds li { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 16px; }
+  .finds .art { grid-row: 1 / 3; align-items: flex-start; margin: 0; }
   .jobs > li, .posts li a, .contact .wrap { grid-template-columns: minmax(0, 1fr); }
   .jobs ul { grid-template-columns: minmax(0, 1fr); }
   .posts .t, .posts .x { grid-column: 1; }
@@ -253,5 +262,5 @@ footer nav a { padding: 8px 0; }
 }
 @media (max-width: 420px) { .meadow { gap: 8px; font-size: 12px; letter-spacing: -.02em; } .quote, .tally { padding: 8px; } }
 @media (max-height: 780px) and (min-width: 761px) { .hero { grid-template-rows: auto minmax(240px, 1fr); } .hero-copy { padding: 72px 0 72px; } .hero h1 { font-size: 64px; margin-bottom: 12px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .dot, .cursor, .zs text { animation: none; } .shot-ai .pk { display: none; } a.proj, a.proj:hover { transition: none; transform: none; } }
-@media print { .top, .hero canvas, .contact, .status { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cursor, .zs text { animation: none; } .shot-ai .pk { display: none; } a.proj, a.proj:hover { transition: none; transform: none; } }
+@media print { .top, .hero canvas, .contact, #dig-canvas, .dig-head { display: none; } }

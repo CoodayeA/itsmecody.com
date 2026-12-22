@@ -40,4 +40,4 @@ With 40 customers on similar platforms, the same problems show up more than once
 
 Your technical depth is the asset, so don't trade it away. Keep debugging. Learn to explain the same incident at three levels: to the engineer who will fix it, the manager who has to plan around it, and the executive who signs the renewal. And write things down, because the customer relationship is bigger than any one conversation.
 
-I still run my own infrastructure at home, now including a self-hosted AI control plane, for the same reason. The closer I stay to the tools, the more useful I am to the people who depend on them.
+I still run my own infrastructure at home, now including an AI homelab, for the same reason. The closer I stay to the tools, the more useful I am to the people who depend on them.

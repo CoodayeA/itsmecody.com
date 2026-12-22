@@ -34,13 +34,13 @@ layout: null
     <p class="lead" data-field-avoid>Technical Account Manager @ <a href="https://interworks.com" rel="noopener">InterWorks</a>, keeping data and AI platforms running for about 40 companies.</p>
     <div class="bio" data-field-avoid>
       <p>Before that, Systems Engineer and Systems Administrator there, since 2020.</p>
-      <p>Off the clock, I run a <a href="#projects">self-hosted AI control plane</a> and build <a href="#projects">iOS apps</a>.</p>
+      <p>Off the clock, I tinker with <a href="#projects">AI agents on my own servers</a> and build <a href="#projects">iOS apps</a>.</p>
       <p>Open to TAM and customer engineering roles. <a href="#contact">Let's talk</a>.</p>
     </div>
     <p class="links" data-field-avoid><a href="/Cody_Alexander_Resume.pdf">resume</a><a href="https://www.linkedin.com/in/cody-alexander37" rel="me noopener">linkedin</a><a href="https://github.com/CoodayeA" rel="me noopener">github</a><a href="mailto:cody.alexander.biz@gmail.com">email</a></p>
   </div>
   <div class="meadow" data-meadow>
-    <p class="quote" data-typed><span data-line>all systems operational.</span><br><span data-line>click anywhere to throw the ball</span><span class="cursor" aria-hidden="true"></span></p>
+    <p class="quote" data-typed><span data-line>click anywhere to throw the ball</span><span class="cursor" aria-hidden="true"></span></p>
     <div class="tally" aria-hidden="true">
       <div><span data-count-dogs>3</span> beagles</div>
       <div><span data-count-fetched>0</span> fetched</div>
@@ -49,24 +49,45 @@ layout: null
 </section>
 
 <main>
-<section id="status" class="band-field" aria-labelledby="status-h">
-  <div class="wrap">
-      <div class="label"><h2 id="status-h">status</h2></div>
-      <div class="status" role="region" aria-label="Status page for Cody">
-        <div class="status-head">
-          <strong><span class="dot" aria-hidden="true"></span>All systems operational</strong>
-          <small>Uptime since 2020</small>
-        </div>
-        <ul>
-          <li><b>Customer portfolio</b><span class="pill">Operational</span><p>About 40 managed-services accounts, 24/7 SLA coverage</p></li>
-          <li><b>Quarterly service reviews</b><span class="pill">On schedule</span><p>Platform health and incident history turned into a plan</p></li>
-          <li><b>Homelab AI control plane</b><span class="pill">Operational</span><p>LiteLLM gateway, Postgres, agents, all on a Tailscale mesh</p></li>
-          <li><b>iOS side projects</b><span class="pill blue">In development</span><p>Pilotik and Blokhaus, built in SwiftUI</p></li>
-          <li><b>Availability</b><span class="pill hot">Open to new roles</span><p>TAM and customer engineering at data and AI infrastructure companies</p></li>
-        </ul>
-        <div class="status-foot"><span>Winter Garden, FL · Remote, US</span><span>Last updated October 2026</span></div>
-      </div>
-      </div>
+<section id="dig" class="dig" aria-labelledby="dig-h">
+  <div class="wrap dig-head">
+    <h2 id="dig-h">There's stuff buried here</h2>
+    <p>Click the dirt and a beagle will dig. <span class="score"><span data-count-found>0</span> of 5 found</span></p>
+    <button class="dig-all" type="button" data-dig-all>Dig it all up</button>
+  </div>
+  <canvas id="dig-canvas" aria-hidden="true"></canvas>
+  <ol class="wrap finds" aria-live="polite">
+      <li data-find="rack">
+        <button class="unknown" type="button">Dig here</button>
+        <div class="art" aria-hidden="true"></div>
+        <h3>About 40 customers</h3>
+        <p>I look after their data platforms, with support around the clock.</p>
+      </li>
+      <li data-find="badge">
+        <button class="unknown" type="button">Dig here</button>
+        <div class="art" aria-hidden="true"></div>
+        <h3>My intern badge</h3>
+        <p>I started at InterWorks as an intern in 2020 and got promoted within three months.</p>
+      </li>
+      <li data-find="phone">
+        <button class="unknown" type="button">Dig here</button>
+        <div class="art" aria-hidden="true"></div>
+        <h3>Three iPhone apps</h3>
+        <p>A Pilates timer, a block puzzle and a group chat. <a href="#projects">See them</a>.</p>
+      </li>
+      <li data-find="homelab">
+        <button class="unknown" type="button">Dig here</button>
+        <div class="art" aria-hidden="true"></div>
+        <h3>A pile of computers</h3>
+        <p>They sit in my house and run AI agents and a database.</p>
+      </li>
+      <li data-find="letter">
+        <button class="unknown" type="button">Dig here</button>
+        <div class="art" aria-hidden="true"></div>
+        <h3>An open invitation</h3>
+        <p>I'm looking for TAM and customer engineering roles. Winter Garden, FL, or remote. <a href="#contact">Write to me</a>.</p>
+      </li>
+  </ol>
 </section>
 
 <section id="work" class="band" aria-labelledby="work-h">
@@ -125,8 +146,8 @@ layout: null
         </svg>
       </div>
       <div class="proj-body">
-        <h3>Self-hosted AI control plane <span>2025 to now</span></h3>
-        <p>A private multi-node homelab. LiteLLM routes requests across model providers with spend tracking, Postgres holds context, and agents act through scoped permissions with a human approving the decisions that matter.</p>
+        <h3>AI homelab <span>2025 to now</span></h3>
+        <p>A few machines at home that I use to run AI tools. Requests go to whichever model fits, I can see what each one costs, and agents have to ask me before they do anything important.</p>
         <p class="stack">LiteLLM · PostgreSQL · Docker · Tailscale · MCP</p>
       </div>
     </article>
@@ -153,14 +174,14 @@ layout: null
       </div>
     </a>
 
-    <a class="proj" href="https://github.com/Gratonite-Labs" rel="noopener">
+    <a class="proj" href="https://gratonite.chat" rel="noopener">
       <div class="shot shot-gratonite">
-        <div class="chat" aria-hidden="true"><span>anyone up for a voice call?</span><span class="me">on my own server, yes</span><span>federation works now</span></div>
+        <div class="chat" aria-hidden="true"><span>movie night friday?</span><span class="me">i'm in</span><span>who fed the pet</span></div>
       </div>
       <div class="proj-body">
-        <h3>Gratonite <span>Open source</span></h3>
-        <p>A self-hosted, federated alternative to Discord, built with friends across web, mobile, desktop, and a realtime API. Deploys with one Docker Compose file.</p>
-        <p class="stack">React · Expo · Electron · Docker</p>
+        <h3>Gratonite <span>iOS beta</span></h3>
+        <p>A private group chat for close friends. Each crew gets chat, voice notes, games, shared plans and a pixel pet to look after. Messages and photos are end-to-end encrypted.</p>
+        <p class="stack">iOS 18 · TestFlight, invite only</p>
       </div>
     </a>
   </div>
@@ -192,6 +213,8 @@ layout: null
 
 {% include footer.html %}
 
+<script src="/beagle.js" defer></script>
 <script src="/field.js" defer></script>
+<script src="/dig.js" defer></script>
 </body>
 </html>
